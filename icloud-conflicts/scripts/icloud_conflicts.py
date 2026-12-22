@@ -121,6 +121,15 @@ def classify(copy, orig, ignore):
     return "DIVERGED", only_copy, only_orig
 
 
+def free_path(path):
+    """path, or "path.1", "path.2", ... so an earlier trashed version is never overwritten."""
+    p, n = path, 0
+    while os.path.exists(p):
+        n += 1
+        p = f"{path}.{n}"
+    return p
+
+
 def icloud_status():
     if sys.platform != "darwin" or not shutil.which("brctl"):
         return None
@@ -182,16 +191,21 @@ def main():
                 if r["kind"] not in safe:
                     continue
                 src_c, src_o = os.path.join(vault, r["copy"]), os.path.join(vault, r["original"])
+                # an earlier copy ("Note 2") may have just replaced the original, so the kind of
+                # the next one ("Note 3") has to be worked out again before touching it
+                r["kind"], r["only_in_copy"], r["only_in_original"] = classify(src_c, src_o, ignore)
+                if r["kind"] not in safe:
+                    continue
                 if r["kind"] == "COPY_NEWER":
                     # keep the newer content under the original name; trash the old original
-                    dst = os.path.join(trash, r["original"])
+                    dst = free_path(os.path.join(trash, r["original"]))
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     shutil.copy2(src_o, dst)
                     shutil.copy2(src_c, src_o)
                     os.remove(src_c)
                     man.write(f"{r['kind']}\treplaced original with copy\t{r['original']}\t{r['copy']}\n")
                 else:
-                    dst = os.path.join(trash, r["copy"])
+                    dst = free_path(os.path.join(trash, r["copy"]))
                     os.makedirs(os.path.dirname(dst), exist_ok=True)
                     shutil.move(src_c, dst)
                     man.write(f"{r['kind']}\ttrashed copy\t{r['copy']}\t{r['original']}\n")
