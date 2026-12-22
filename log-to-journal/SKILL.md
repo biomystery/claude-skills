@@ -248,6 +248,18 @@ Use `date "+%Y-%m-%dT%H:%M"`.
 
 Tell the user the time (or range), section, and the one-line pointer that was logged. Don't paste the whole file.
 
+## Format check
+
+`scripts/journal_lint.py` checks the Life / Work / Study sections of daily notes against this skill's format. It flags missing `- ` bullets, emoji or backticked dates before the time, `-`/`~` instead of `–` in ranges, space-indented children, empty `- ` placeholders, blank lines between entries, `updated:` without the `T`, and entries not in newest-first order.
+
+```bash
+python3 "$SKILL_DIR/scripts/journal_lint.py" --vault "$VAULT" --days 7          # report
+python3 "$SKILL_DIR/scripts/journal_lint.py" --vault "$VAULT" --days 7 --fix    # repair syntax
+python3 "$SKILL_DIR/scripts/journal_lint.py" FILE --fix --sort                   # also reorder newest-first
+```
+
+`--fix` never changes wording. Reordering happens only with `--sort`, and sub-bullets and untimed lines move with their entry. Run it after appending if another agent writes to the same note, and after merging sync conflicts.
+
 ## Example Invocations
 
 ```
@@ -284,5 +296,6 @@ log-to-journal/
 ├── SKILL.md
 ├── README.md
 └── scripts/
-    └── journal_insert.py
+    ├── journal_insert.py
+    └── journal_lint.py
 ```
